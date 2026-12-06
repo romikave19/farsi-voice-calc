@@ -134,13 +134,31 @@ let f=text.replace(/[^0-9+\-*/().]/g,'').replace(/\+\+/g,'+').replace(/\*\+/g,'*
 if(f.length>0){currentInput=f;calculate(true)}else{statusEl.innerText='متوجه نشدم';speakFarsi('متوجه نشدم، دوباره بفرمایید')}
 }
 function speakFarsi(t){if('speechSynthesis' in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fa-IR';window.speechSynthesis.speak(u)}}
-function startVoiceRecognition(){
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('پشتیبانی نمی‌شود');return}
-const r=new SR();r.lang='fa-IR';r.interimResults=false;
-r.onstart=()=>{micBtn.classList.add('listening');statusEl.innerText='در حال گوش دادن...'};
-r.onresult=(e)=>parseFarsiMath(e.results[0][0].transcript);
-r.onerror=(e)=>statusEl.innerText='خطا: '+e.error;
-r.onend=()=>micBtn.classList.remove('listening');r.start()
+async function startVoiceRecognition(){
+  try {
+    const SR = window.Capacitor?.Plugins?.SpeechRecognition;
+    if (SR) {
+      await SR.requestPermissions();
+      micBtn.classList.add('listening');
+      statusEl.innerText = 'در حال گوش دادن... صحبت کنید';
+      const res = await SR.start({ language: 'fa-IR', maxResults: 1, popup: true });
+      micBtn.classList.remove('listening');
+      if (res && res.matches && res.matches.length > 0) {
+        parseFarsiMath(res.matches[0]);
+      }
+    } else {
+      const WebSR = window.SpeechRecognition || window.webkitSpeechRecognition;
+      const r = new WebSR(); r.lang = 'fa-IR';
+      r.onstart = () => { micBtn.classList.add('listening'); statusEl.innerText = 'در حال گوش دادن...'; };
+      r.onresult = (e) => parseFarsiMath(e.results[0][0].transcript);
+      r.onerror = (e) => statusEl.innerText = 'خطا: ' + e.error;
+      r.onend = () => micBtn.classList.remove('listening');
+      r.start();
+    }
+  } catch (err) {
+    micBtn.classList.remove('listening');
+    statusEl.innerText = 'خطا: ' + (err.message || err);
+  }
 }
 function toggleMenu(){document.getElementById('sidebar').classList.toggle('active');document.getElementById('overlay').classList.toggle('active')}
 function openContact(){toggleMenu();document.getElementById('contactModal').classList.add('active');document.getElementById('overlay').classList.add('active')}

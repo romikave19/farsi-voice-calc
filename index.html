@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>ماشین حساب هوشمند صوتی</title>
+<link href="https://cdn.jsdelivr.net/gh/rastikerdar/vazirmatn@v33.003/Vazirmatn-font-face.css" rel="stylesheet"/>
+<style>
+:root{--bg:#0f172a;--card:#1e293b;--acc:#38bdf8;--glow:rgba(56,189,248,0.4);--op:#334155;--eq:linear-gradient(135deg,#0ea5e9,#6366f1);--txt:#f8fafc;--sub:#94a3b8}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Vazirmatn',sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:var(--bg);color:var(--txt);height:100vh;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;justify-content:space-between;align-items:center;padding:15px 20px;background:rgba(30,41,59,0.7);backdrop-filter:blur(10px);border-bottom:1px solid rgba(255,255,255,0.05)}
+.menu-btn{background:none;border:none;color:var(--txt);font-size:26px;cursor:pointer}
+.app-title{font-size:16px;font-weight:700;color:var(--acc)}
+.sidebar{position:fixed;top:0;right:-280px;width:280px;height:100%;background:#1e293b;box-shadow:-5px 0 25px rgba(0,0,0,0.6);transition:0.3s;z-index:1000;display:flex;flex-direction:column;padding:25px 20px}
+.sidebar.active{right:0}
+.overlay{position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.6);display:none;z-index:999}
+.overlay.active{display:block}
+.profile-section{text-align:center;padding-bottom:20px;border-bottom:1px solid rgba(255,255,255,0.1);margin-bottom:20px}
+.profile-img{width:110px;height:110px;border-radius:50%;object-fit:cover;border:3px solid var(--acc);box-shadow:0 0 18px var(--glow);margin-bottom:10px}
+.menu-item{display:flex;align-items:center;gap:12px;padding:14px 12px;color:var(--txt);border-radius:12px;margin-bottom:8px;background:rgba(255,255,255,0.03);cursor:pointer;border:none;width:100%;font-size:15px;text-align:right}
+.display-container{flex:1;display:flex;flex-direction:column;justify-content:flex-end;padding:20px;text-align:left;direction:ltr}
+.voice-status{direction:rtl;text-align:right;font-size:13px;color:var(--acc);min-height:22px;margin-bottom:8px}
+.history{font-size:18px;color:var(--sub);min-height:28px;word-wrap:break-word;margin-bottom:5px}
+.result{font-size:44px;font-weight:800;color:var(--txt);word-wrap:break-word}
+.mic-wrapper{display:flex;justify-content:center;align-items:center;padding:10px 0 18px 0}
+.mic-btn{width:68px;height:68px;border-radius:50%;border:none;background:var(--eq);color:#fff;font-size:28px;cursor:pointer;box-shadow:0 4px 20px var(--glow);display:flex;align-items:center;justify-content:center}
+.mic-btn.listening{animation:pulse 1.2s infinite;background:linear-gradient(135deg,#ef4444,#f97316)}
+@keyframes pulse{0%{transform:scale(1);box-shadow:0 0 0 0 rgba(239,68,68,0.7)}70%{transform:scale(1.1);box-shadow:0 0 0 18px rgba(239,68,68,0)}100%{transform:scale(1);box-shadow:0 0 0 0 rgba(239,68,68,0)}}
+.keypad{display:grid;grid-template-columns:repeat(4,1fr);gap:12px;padding:18px;background:var(--card);border-top-left-radius:28px;border-top-right-radius:28px;direction:ltr}
+.key{height:58px;border-radius:16px;border:none;background:rgba(255,255,255,0.05);color:var(--txt);font-size:22px;font-weight:600;cursor:pointer}
+.key.op{background:var(--op);color:var(--acc)}
+.key.clear{color:#f87171}
+.key.equal{background:var(--eq);color:#fff}
+.modal{position:fixed;top:50%;left:50%;transform:translate(-50%,-50%);background:#1e293b;padding:25px;border-radius:20px;width:88%;max-width:360px;z-index:1001;display:none;box-shadow:0 15px 35px rgba(0,0,0,0.7);border:1px solid rgba(56,189,248,0.3)}
+.modal.active{display:block}
+.modal h3{color:var(--acc);margin-bottom:12px}
+.modal p{font-size:14px;line-height:1.7;color:var(--sub);margin-bottom:15px}
+.contact-link{display:block;background:rgba(56,189,248,0.1);color:var(--acc);padding:12px;border-radius:12px;text-decoration:none;margin-bottom:10px;font-weight:bold;text-align:center;direction:ltr}
+.close-modal{width:100%;padding:10px;border:none;border-radius:10px;background:#334155;color:#fff;margin-top:8px;cursor:pointer}
+</style>
+</head>
+<body>
+<header>
+<button class="menu-btn" onclick="toggleMenu()">☰</button>
+<div class="app-title">ماشین حساب هوشمند فارسی</div>
+<div style="width:26px"></div>
+</header>
+<div class="overlay" id="overlay" onclick="closeAll()"></div>
+<aside class="sidebar" id="sidebar">
+<div class="profile-section">
+<img src="logo.jpg" alt="پروفایل" class="profile-img" onerror="this.src='https://cdn-icons-png.flaticon.com/512/4712/4712035.png'">
+<div style="font-size:16px;font-weight:bold">ماشین حساب صوتی هوشمند</div>
+<div style="font-size:12px;color:#94a3b8;margin-top:4px">نسخه حرفه‌ای فارسی</div>
+</div>
+<button class="menu-item" onclick="toggleMenu()">🧮 ماشین حساب</button>
+<button class="menu-item" onclick="openContact()">📞 تماس با ما</button>
+<button class="menu-item" onclick="shareApp()">📤 اشتراک‌گذاری برنامه</button>
+<button class="menu-item" onclick="showGuide()">💡 راهنمای دستورات صوتی</button>
+</aside>
+<div class="display-container">
+<div class="voice-status" id="voiceStatus">روی میکروفون بزنید و به فارسی بگویید...</div>
+<div class="history" id="history"></div>
+<div class="result" id="display">0</div>
+</div>
+<div class="mic-wrapper">
+<button class="mic-btn" id="micBtn" onclick="startVoiceRecognition()">🎙️</button>
+</div>
+<div class="keypad">
+<button class="key clear" onclick="clearDisplay()">C</button>
+<button class="key op" onclick="deleteLast()">⌫</button>
+<button class="key op" onclick="appendOperator('%')">%</button>
+<button class="key op" onclick="appendOperator('/')">÷</button>
+<button class="key" onclick="appendNumber('7')">7</button>
+<button class="key" onclick="appendNumber('8')">8</button>
+<button class="key" onclick="appendNumber('9')">9</button>
+<button class="key op" onclick="appendOperator('*')">×</button>
+<button class="key" onclick="appendNumber('4')">4</button>
+<button class="key" onclick="appendNumber('5')">5</button>
+<button class="key" onclick="appendNumber('6')">6</button>
+<button class="key op" onclick="appendOperator('-')">−</button>
+<button class="key" onclick="appendNumber('1')">1</button>
+<button class="key" onclick="appendNumber('2')">2</button>
+<button class="key" onclick="appendNumber('3')">3</button>
+<button class="key op" onclick="appendOperator('+')">+</button>
+<button class="key" onclick="appendNumber('00')">00</button>
+<button class="key" onclick="appendNumber('0')">0</button>
+<button class="key" onclick="appendNumber('.')">.</button>
+<button class="key equal" onclick="calculate()">=</button>
+</div>
+<div class="modal" id="contactModal">
+<h3>📞 تماس با ما</h3>
+<p>برای ارتباط مستقیم و پشتیبانی با ما در تماس باشید:</p>
+<a href="tel:09107500643" class="contact-link">📱 09107500643</a>
+<a href="mailto:sj807002@gmail.com" class="contact-link">✉️ sj807002@gmail.com</a>
+<button class="close-modal" onclick="closeAll()">بستن</button>
+</div>
+<div class="modal" id="guideModal">
+<h3>💡 راهنمای دستورات صوتی</h3>
+<p>• «پنجاه و دو به علاوه سی و هشت»<br>• «دویست و پنجاه ضربدر چهار»<br>• «هزار تقسیم بر هشت»<br>• «بیست درصد پانصد هزار»<br>• «جذر صد و چهل و چهار»<br>• «پنج به توان سه»<br>• «پاک کن»</p>
+<button class="close-modal" onclick="closeAll()">متوجه شدم</button>
+</div>
+<script>
+let currentInput='0',historyText='';
+const displayEl=document.getElementById('display'),historyEl=document.getElementById('history'),statusEl=document.getElementById('voiceStatus'),micBtn=document.getElementById('micBtn');
+function updateDisplay(){displayEl.innerText=currentInput;historyEl.innerText=historyText}
+function appendNumber(n){currentInput=(currentInput==='0'&&n!=='.')?n:currentInput+n;updateDisplay()}
+function appendOperator(op){const l=currentInput.slice(-1);currentInput=['+','-','*','/','%'].includes(l)?currentInput.slice(0,-1)+op:currentInput+op;updateDisplay()}
+function clearDisplay(){currentInput='0';historyText='';statusEl.innerText='پاک شد.';updateDisplay()}
+function deleteLast(){currentInput=currentInput.length>1?currentInput.slice(0,-1):'0';updateDisplay()}
+function calculate(speak=false){
+try{
+let expr=currentInput.replace(/×/g,'*').replace(/÷/g,'/').replace(/(\d+(\.\d+)?)%/g,'($1/100)');
+let res=Math.round(eval(expr)*1000000)/1000000;
+if(!isFinite(res))throw 1;
+historyText=currentInput+' =';currentInput=res.toString();updateDisplay();
+if(speak)speakFarsi('نتیجه برابر است با '+(res<0?'منفی '+Math.abs(res):res.toString().replace('.',' ممیز ')));
+}catch(e){currentInput='خطا';updateDisplay();if(speak)speakFarsi('عبارت نامعتبر است');setTimeout(()=>{currentInput='0';updateDisplay()},1500)}
+}
+function persianDigitsToEnglish(s){return s.replace(/[۰-۹]/g,d=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(d))}
+function wordsToNumbers(str){
+const map={'صفر':0,'یک':1,'یه':1,'دو':2,'سه':3,'چهار':4,'پنج':5,'شش':6,'شیش':6,'هفت':7,'هشت':8,'نه':9,'ده':10,'یازده':11,'دوازده':12,'سیزده':13,'چهارده':14,'پانزده':15,'پونزده':15,'شانزده':16,'شونزده':16,'هفده':17,'هجده':18,'نوزده':19,'بیست':20,'سی':30,'چهل':40,'پنجاه':50,'شصت':60,'هفتاد':70,'هشتاد':80,'نود':90,'صد':100,'یکصد':100,'دویست':200,'سیصد':300,'چهارصد':400,'پانصد':500,'پونصد':500,'ششصد':600,'هفتصد':700,'هشتصد':800,'نهصد':900,'هزار':1000,'میلیون':1000000};
+let tokens=str.split(/\s+/),res=[],c=0,h=false;
+for(let w of tokens){if(w==='و'&&h)continue;if(map[w]!==undefined){h=true;let v=map[w];if(v>=1000){c=(c===0?1:c)*v;res.push(c);c=0;h=false}else c+=v}else{if(h){res.push(c);c=0;h=false}res.push(w)}}
+if(h)res.push(c);return res.join(' ')
+}
+function parseFarsiMath(speech){
+let text=persianDigitsToEnglish(speech).trim();statusEl.innerText='شنیده شد: «'+speech+'»';
+if(text.includes('پاک کن')||text.includes('صفر کن')||text.includes('ریست')){clearDisplay();speakFarsi('صفحه پاک شد');return}
+text=wordsToNumbers(text).replace(/به علاوه|بعلاوه|جمع با|با|و/g,'+').replace(/منهای|منها|کم کن از|ناقص/g,'-').replace(/ضرب در|ضربدر|در/g,'*').replace(/تقسیم بر|تقسیم/g,'/').replace(/به توان|توان/g,'**').replace(/درصد از|درصدِ|درصد/g,'*0.01*').replace(/مساوی|چند میشه|چند می‌شود|میشه/g,'');
+const sm=text.match(/(جذر|رادیکال|ریشه دوم)\s*(\d+(\.\d+)?)/);
+if(sm){const num=parseFloat(sm[2]),res=Math.round(Math.sqrt(num)*10000)/10000;historyText='√'+num;currentInput=res.toString();updateDisplay();speakFarsi('جذر '+num+' برابر است با '+currentInput);return}
+let f=text.replace(/[^0-9+\-*/().]/g,'').replace(/\+\+/g,'+').replace(/\*\+/g,'*').replace(/\+\*/g,'*');
+if(f.length>0){currentInput=f;calculate(true)}else{statusEl.innerText='متوجه نشدم';speakFarsi('متوجه نشدم، دوباره بفرمایید')}
+}
+function speakFarsi(t){if('speechSynthesis' in window){window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='fa-IR';window.speechSynthesis.speak(u)}}
+function startVoiceRecognition(){
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){alert('پشتیبانی نمی‌شود');return}
+const r=new SR();r.lang='fa-IR';r.interimResults=false;
+r.onstart=()=>{micBtn.classList.add('listening');statusEl.innerText='در حال گوش دادن...'};
+r.onresult=(e)=>parseFarsiMath(e.results[0][0].transcript);
+r.onerror=(e)=>statusEl.innerText='خطا: '+e.error;
+r.onend=()=>micBtn.classList.remove('listening');r.start()
+}
+function toggleMenu(){document.getElementById('sidebar').classList.toggle('active');document.getElementById('overlay').classList.toggle('active')}
+function openContact(){toggleMenu();document.getElementById('contactModal').classList.add('active');document.getElementById('overlay').classList.add('active')}
+function showGuide(){toggleMenu();document.getElementById('guideModal').classList.add('active');document.getElementById('overlay').classList.add('active')}
+function closeAll(){document.getElementById('sidebar').classList.remove('active');document.getElementById('contactModal').classList.remove('active');document.getElementById('guideModal').classList.remove('active');document.getElementById('overlay').classList.remove('active')}
+function shareApp(){toggleMenu();const d={title:'ماشین حساب هوشمند صوتی فارسی',text:'این ماشین حساب هوشمند صوتی فارسی رو امتحان کن!',url:window.location.href};if(navigator.share)navigator.share(d).catch(()=>{});else{navigator.clipboard.writeText(d.text);alert('متن دعوت‌نامه کپی شد!')}}
+</script>
+</body>
+</html>
